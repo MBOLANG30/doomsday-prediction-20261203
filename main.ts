@@ -1,39 +1,39 @@
-// doomsday-prediction-20261203 — make.fun entry
-// Writes one single line: the funniest doomsday prediction —
-// February 29, 2080, when leap day demands overtime pay and
-// time itself goes on strike.
-// No network, fully deterministic; the only side effect is
-// writing /output/entry.txt.
+// doomsday-prediction-20261203 — make.fun entry for
+// "The End Is Nigh: Funniest Doomsday Prediction".
+// The program writes exactly one line to /output/entry.txt:
+// the day the world ends (Pi Day, March 14, 2034) and the
+// funny reason — pi runs out of digits. Deterministic, no
+// network, no other side effects.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-const LINE =
-  "February 29, 2080 — the world ends when leap day demands overtime pay and time itself goes on strike.";
+const PREDICTION =
+  "March 14, 2034 — the world ends when pi finally runs out of digits and mathematicians refuse to round down.";
 
-const OUT_DIR = "/output";
-const OUT_FILE = `${OUT_DIR}/entry.txt`;
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const outFile = join(outDir, "entry.txt");
 
-// Gate: the entry must be 1-200 characters, a single line, not whitespace only.
-if (LINE.length < 1 || LINE.length > 200) {
-  throw new Error(`entry length ${LINE.length} is outside the 1-200 character gate`);
+const chars = [...PREDICTION].length;
+if (chars < 1 || chars > 200) {
+  throw new Error(`prediction is ${chars} characters, outside the 1-200 gate`);
 }
-if (LINE.includes("\n") || LINE.includes("\r") || LINE.trim().length === 0) {
-  throw new Error("entry must be a single non-empty line");
+if (PREDICTION.trim().length === 0) {
+  throw new Error("prediction must not be only whitespace");
 }
 
-// Create the output folder if needed, never remove it.
-mkdirSync(OUT_DIR, { recursive: true });
+// Keep the output folder itself in place; only write inside it.
+mkdirSync(outDir, { recursive: true });
+writeFileSync(outFile, PREDICTION, "utf8");
 
-// Write the prediction with no trailing newline.
-writeFileSync(OUT_FILE, LINE, "utf8");
-
-// Read-back verification: the file on disk must match the line exactly,
-// so a stale or partial write can never slip through unnoticed.
-// The check also re-asserts the gate on the bytes actually written,
-// including the no-carriage-return rule for a single clean line.
-const written = readFileSync(OUT_FILE, "utf8");
-if (written !== LINE) {
-  throw new Error("read-back verification failed: /output/entry.txt does not match the entry");
+// Read back what landed on disk and make sure it is exactly the line,
+// byte for byte, with no carriage return sneaking in.
+const onDisk = readFileSync(outFile, "utf8");
+if (onDisk !== PREDICTION) {
+  throw new Error("read-back mismatch: /output/entry.txt differs from the prediction");
 }
-if (written.length < 1 || written.length > 200 || written.includes("\n") || written.includes("\r")) {
-  throw new Error(`read-back length ${written.length} is outside the 1-200 character gate`);
+if (
+  Buffer.byteLength(onDisk, "utf8") !== Buffer.byteLength(PREDICTION, "utf8") ||
+  onDisk.includes("\r")
+) {
+  throw new Error("read-back mismatch: entry bytes are not the clean single line expected");
 }
